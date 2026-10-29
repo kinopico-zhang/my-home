@@ -75,7 +75,7 @@ def test_cache_control_headers(auth):
     # 带版本参数 (?v=N) 的静态资源: 版本号一改 URL 就换, 同 URL 内容永不
     # 回头 (三个应用的门禁都钉着 HTML 里的版本串) → immutable 长缓存,
     # 重开页面不再整排 304 校验; 参数名要精确是 v
-    assert auth.get("/static/login.js?v=4").headers["cache-control"] \
+    assert auth.get("/static/login.js?v=5").headers["cache-control"] \
         == "public, max-age=31536000, immutable"
     assert auth.get("/static/login.js?x=1").headers["cache-control"] == "no-cache"
 
@@ -94,7 +94,7 @@ def test_login_page_redirects_authed_visitor(auth, client):
 
 
 def test_accounts_page_is_home_layer(auth):
-    """账号管理页属共享层: 品牌菜单是 My Home (四应用 + 账号管理,
+    """账号管理页属共享层: 品牌菜单是 My Home (三应用 + 账号管理,
     当前项高亮), 退出收在菜单里, 刷新按钮最右。"""
     html = auth.get("/accounts").text
     assert 'class="nav-menu brand-menu" id="brand-menu"' in html
@@ -102,7 +102,6 @@ def test_accounts_page_is_home_layer(auth):
     assert '<a href="/music">My Music</a>' in html
     assert '<a href="/tesla">My Tesla</a>' in html
     assert '<a href="/bookkeeping">My Money</a>' in html
-    assert '<a href="/monitor">My Monitor</a>' in html
     assert '<a class="on" href="/accounts">账号管理</a>' in html
     assert 'class="logout-row" id="logout"' in html
 
@@ -145,16 +144,6 @@ def test_mymusic_topbar_is_own_app(auth):
     assert 'id="refresh-btn"' not in html
     assert "/tesla/" not in html          # 独立应用: 图标/脚本/链接全自己的
     assert 'href="/music/static/manifest.json"' in html
-
-
-def test_mymonitor_page_is_own_app(auth):
-    """监控应用是独立应用: 自己的顶栏 (标题 + 设置键, 无品牌下拉), 不出现
-    任何 tesla 链接/脚本, manifest 指自己的 scope。"""
-    html = _page_with_css(auth, "/monitor")
-    assert 'class="nav-menu brand-menu" id="brand-menu"' not in html
-    assert 'id="btn-settings"' in html           # 顶栏设置键
-    assert "/tesla/" not in html          # 独立应用: 图标/脚本/链接全自己的
-    assert 'href="/monitor/static/manifest.json"' in html
 
 
 def test_accounts_not_in_app_pages(auth):

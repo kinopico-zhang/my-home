@@ -375,7 +375,7 @@ def test_setup_wizard_scripts(  # pylint: disable=redefined-outer-name
 def test_login_js_probes_setup(client):
     """登录页探测: login.js 进页查引导状态, 只在账号步还缺 (真正的首启)
     时让位给 /setup —— 管理员已在只差配置的部署照常登录, 由应用门接手。"""
-    js = client.get("/static/login.js?v=4").text
+    js = client.get("/static/login.js?v=5").text
     assert '"/api/setup-status"' in js
     assert 'missing.includes("account")' in js
     assert '"/setup"' in js
