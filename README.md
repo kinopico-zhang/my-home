@@ -2,7 +2,7 @@
 
 # My Home
 
-**家庭自用 Web 应用组合仓** — 共享账号单点登录 + 三个 submodule 应用
+**家庭自用 Web 应用组合仓** — 共享账号单点登录 + 四个 submodule 应用
 
 [![CI](https://github.com/kinopico-zhang/my-home/actions/workflows/ci.yml/badge.svg)](https://github.com/kinopico-zhang/my-home/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/kinopico-zhang/my-home)](./LICENSE)
@@ -12,7 +12,7 @@
 
 ![pylint](https://img.shields.io/badge/pylint-10.00%2F10-brightgreen)
 ![mypy](https://img.shields.io/badge/mypy-strict-2A6DB2)
-![pytest](https://img.shields.io/badge/pytest-82%20passed-0A9EDC?logo=pytest&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-84%20passed-0A9EDC?logo=pytest&logoColor=white)
 
 ![ESLint](https://img.shields.io/badge/ESLint-passing-4B32C3?logo=eslint&logoColor=white)
 ![stylelint](https://img.shields.io/badge/stylelint-passing-263238?logo=stylelint&logoColor=white)
@@ -20,8 +20,8 @@
 
 </div>
 
-家里三个自用 Web 应用的组合仓: 共享账号层 (登录/注册/账号管理 + 会话
-中间件) + 三个以 git submodule 挂在 `apps/` 下的独立应用。单点登录,
+家里四个自用 Web 应用的组合仓: 共享账号层 (登录/注册/账号管理 + 会话
+中间件) + 四个以 git submodule 挂在 `apps/` 下的独立应用。单点登录,
 同一枚会话 cookie 全站通行。
 
 <p align="center">
@@ -34,10 +34,11 @@
 | 🚗 My Tesla | `apps/my-tesla` | `/tesla/charging` (根路径 302 进 `/music`) | [kinopico-zhang/my-tesla](https://github.com/kinopico-zhang/my-tesla) |
 | 💰 My Money | `apps/my-money` | `/bookkeeping` | [kinopico-zhang/my-money](https://github.com/kinopico-zhang/my-money) |
 | 🎵 My Music | `apps/my-music` | `/music` | [kinopico-zhang/my-music](https://github.com/kinopico-zhang/my-music) |
+| 📘 My TOEIC | `apps/my-toeic` | `/toeic` | [kinopico-zhang/my-toeic](https://github.com/kinopico-zhang/my-toeic) |
 
-三个子仓各自可以单独 clone、单独部署 (带自己的鉴权层), 也可以像本仓
-这样组合部署 —— 账号库/曲库/记账库/TeslaMate 镜像库四份数据都在本仓
-`data/` 下, 单点登录。独立部署想共用账号也行: 让各实例的
+四个子仓各自可以单独 clone、单独部署 (带自己的鉴权层), 也可以像本仓
+这样组合部署 —— 账号库/曲库/记账库/TeslaMate 镜像库/背单词进度库五份
+数据都在本仓 `data/` 下, 单点登录。独立部署想共用账号也行: 让各实例的
 `MYHOME_USERS_DB` / `MYHOME_SECRET_FILE` 指到同一份 `users.db` 和
 `.session_secret` —— 会话 cookie 是无状态 HMAC 签名, 跨端口、跨实例都认
 (HTTP 直连同样可用, cookie 不带 secure 标记)。
@@ -97,7 +98,7 @@ TeslaMate 数据源与高德地图 Key (个人开发者免费; TeslaMate 五个�
 | `MYTESLA_MUSIC_DIR` | `/share/Media/Music` | 曲库根目录 (My Music 首扫) |
 | `PORT` / `HTTP_PORT` / `HTTP` | `8500` / `8501` | 双端口; `HTTP=1` 强制明文 |
 | `MYHOME_USERS_DB` / `MYHOME_SECRET_FILE` | `data/users.db` / `.session_secret` | 共享账号库与密钥 |
-| `MYTESLA_MUSIC_DB` / `MYTESLA_BOOKKEEPING_DB` / `MYTESLA_DB` | `data/*.db` | 三应用数据 / 自产库 |
+| `MYTESLA_MUSIC_DB` / `MYTESLA_BOOKKEEPING_DB` / `MYTESLA_DB` / `MYTOEIC_DB` | `data/*.db` | 四应用数据 / 自产库 |
 
 ## 装载方式
 
@@ -115,24 +116,25 @@ TeslaMate 数据源与高德地图 Key (个人开发者免费; TeslaMate 五个�
 .venv/bin/python -m pytest tests -q             # 后端 (共享层 + 装配接线)
 ```
 
-门禁全绿才算过: pylint 10.00/10 (app 严检) · mypy 严格模式 · pytest 82 例
+门禁全绿才算过: pylint 10.00/10 (app 严检) · mypy 严格模式 · pytest 全例
 (真实 ORM + SQLite 临时库; 含 e2e 冒烟: 起真 uvicorn 打真 HTTP —— 登录 →
-三应用页 + 账号管理页 → 静态资源, 以及空库首启引导全流程) · ESLint /
+四应用页 + 账号管理页 → 静态资源, 以及空库首启引导全流程) · ESLint /
 stylelint / html-validate
 (共享层前端)。CI 在 GitHub Actions 三平台跑同一套门禁。
 
-组合仓的测试只覆盖共享层与装配接线; 三个应用的深度测试在各自仓里
+组合仓的测试只覆盖共享层与装配接线; 四个应用的深度测试在各自仓里
 (`apps/*/tests`, 各自的 CI 也各自跑)。前端门禁同理只管共享层页面。
 
 ## 结构
 
 ```
-app/main.py       组合装配: 合成包装载 + 四套引擎 + 路由/挂载
+app/main.py       组合装配: 合成包装载 + 五套引擎 + 路由/挂载
 app/home/         共享账号层: 登录/注册/账号管理页面 + 会话中间件
 apps/my-tesla     My Tesla (submodule, 独立仓)
 apps/my-money     My Money (submodule, 独立仓)
 apps/my-music     My Music (submodule, 独立仓)
-data/             四份 SQLite (users/music/bookkeeping/mytesla) + 轨迹缓存
+apps/my-toeic     My TOEIC 背单词 (submodule, 独立仓)
+data/             五份 SQLite (users/music/bookkeeping/mytesla/mytoeic) + 轨迹缓存
 deploy/local/     WSL 部署脚本 (NAS 反向隧道 / 证书续期重载 / TeslaMate 隧道)
 ```
 
@@ -156,6 +158,7 @@ git add apps/my-tesla && git commit           # 组合仓钉住新指针
 | [My Tesla](https://github.com/kinopico-zhang/my-tesla) | TeslaMate 可视化工具 |
 | [My Money](https://github.com/kinopico-zhang/my-money) | 家庭记账 (离线 LWW 同步) |
 | [My Music](https://github.com/kinopico-zhang/my-music) | NAS 曲库听歌 (Service Worker 离线) |
+| [My TOEIC](https://github.com/kinopico-zhang/my-toeic) | 背托业单词 (翻卡 + 间隔复习) |
 | [ddns](https://github.com/kinopico-zhang/ddns) | 家宽 DDNS (DuckDNS, timer 报 IP) |
 
 ## 许可证

@@ -10,3 +10,6 @@
 [submodule "apps/my-monitor"]
 	path = apps/my-monitor
 	url = git@github.com:kinopico-zhang/my-monitor.git
+[submodule "apps/my-toeic"]
+	path = apps/my-toeic
+	url = git@github.com:kinopico-zhang/my-toeic.git

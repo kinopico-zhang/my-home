@@ -30,6 +30,7 @@ def test_all_pages_have_standalone_meta(auth):
         # manifest 各用各的: 门厅层一份, Tesla / 记账 / 音乐各一份
         manifest = ("/bookkeeping/static/manifest.json" if path == "/bookkeeping"
                     else "/music/static/manifest.json" if path == "/music"
+                    else "/toeic/static/manifest.json" if path == "/toeic"
                     else "/static/manifest.json" if not path.startswith("/tesla")
                     else "/tesla/static/manifest.json")
         assert f'<link rel="manifest" href="{manifest}">' in html, path
@@ -91,8 +92,8 @@ def test_tesla_shell_remembers_last_view(auth):
 
 
 def test_webapp_manifests_scoped_per_app(auth):
-    """Web App Manifest: 各入口一份 (门厅 / Tesla / 记账 / 音乐), 名字和启动页
-    互不相同, scope 各归各 —— 同源四张 manifest 都圈 "/" 时, iOS 锁屏点播放
+    """Web App Manifest: 各入口一份 (门厅 / Tesla / 记账 / 音乐 / 背单词), 名字
+    和启动页互不相同, scope 各归各 —— 同源多张 manifest 都圈 "/" 时, iOS 锁屏点播放
     封面会归给先装的 My Tesla (2026-09-14 用户实测跳错应用)。scope 收窄后
     会话过期 302 /login 越界的旧坑 (2026-09-12) 由各应用 scope 内自带登录页
     解决 (见 test_app_login_pages_in_scope)。图标各用各的, 加主屏互不干扰。"""
@@ -100,6 +101,7 @@ def test_webapp_manifests_scoped_per_app(auth):
             ("/tesla/static/manifest.json", "My Tesla", "/tesla", "/tesla"),
             ("/bookkeeping/static/manifest.json", "My Money", "/bookkeeping", "/bookkeeping"),
             ("/music/static/manifest.json", "My Music", "/music", "/music"),
+            ("/toeic/static/manifest.json", "My TOEIC", "/toeic", "/toeic"),
             ("/static/manifest.json", "My Home", "/", "/")):
         r = auth.get(url)
         assert r.status_code == 200, url
@@ -113,5 +115,6 @@ def test_webapp_manifests_scoped_per_app(auth):
     for icon in ("/tesla/static/icon-192.png", "/tesla/static/icon-512.png",
                  "/bookkeeping/static/icon-192.png",
                  "/bookkeeping/static/icon-512.png",
+                 "/toeic/static/icon-192.png", "/toeic/static/icon-512.png",
                  "/static/icon-192.png", "/static/icon-512.png"):
         assert auth.get(icon).status_code == 200, icon

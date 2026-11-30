@@ -127,14 +127,36 @@ def test_mymusic_app_has_own_icons(auth):
     assert icons["icon-512.png"] != tesla, "两个应用不该共用图标"
 
 
+def test_mytoeic_app_has_own_icons(auth):
+    """My TOEIC 是独立应用: 自己的图标 (靛蓝底白 T 字 + 翻卡下划线,
+    不透明全出血方形 —— iOS 自己圆角, 透明底会被合成纯黑), 家族红黑
+    之外一眼可分, 不共用其它应用的图。"""
+    icons = _fetch_icons(auth, "/toeic/static")
+    rows = _unfilter_png(zlib.decompress(_png_idat(icons["apple-touch-icon.png"])),
+                         180, 3)
+    def px(x, y):
+        return tuple(rows[y][x*3:x*3+3])
+    # 四角靛蓝 (#4338CA) 满出血; 中心区有白色 T 笔画
+    for x, y in [(1, 1), (178, 1), (1, 178), (178, 178)]:
+        assert px(x, y) == (67, 56, 202), f"角({x},{y}) {px(x, y)}"
+    whites = sum(1 for yy in range(30, 150, 3)
+                 for xx in range(30, 150, 3) if min(px(xx, yy)) > 225)
+    assert whites > 40, f"白色 T 笔画太少: {whites}"
+    for other in ("/tesla/static/icon-512.png",
+                  "/bookkeeping/static/icon-512.png",
+                  "/music/static/icon-512.png"):
+        assert icons["icon-512.png"] != auth.get(other).content
+
+
 def test_myhome_app_has_own_icons(auth):
-    """共享层也有自己的图标 (黑底白房子, 不透明全出血方形), 与三个应用
-    互不共用 —— 四个主屏图标一眼可分。"""
+    """共享层也有自己的图标 (黑底白房子, 不透明全出血方形), 与四个应用
+    互不共用 —— 五个主屏图标一眼可分。"""
     icons = _fetch_icons(auth, "/static")
     mine = icons["icon-512.png"]
     assert mine != auth.get("/tesla/static/icon-512.png").content
     assert mine != auth.get("/bookkeeping/static/icon-512.png").content
     assert mine != auth.get("/music/static/icon-512.png").content
+    assert mine != auth.get("/toeic/static/icon-512.png").content
 
 
 def test_all_pages_declare_png_and_touch_icons(auth):

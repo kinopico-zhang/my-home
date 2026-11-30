@@ -1,7 +1,7 @@
-"""My Home 组合仓装配: 共享账号层 + 三个子仓应用 (submodule)。
+"""My Home 组合仓装配: 共享账号层 + 四个子仓应用 (submodule)。
 
-三个应用 (My Tesla / My Money / My Music) 各自独立成仓挂在 apps/ 下
-(git submodule), 本仓只保留共享层 (登录/注册/账号管理 + 会话中间件)。
+四个应用 (My Tesla / My Money / My Music / My TOEIC) 各自独立成仓挂在
+apps/ 下 (git submodule), 本仓只保留共享层 (登录/注册/账号管理 + 会话中间件)。
 My Monitor 已于 2026-10-29 整体下线 (停止采集, /monitor 页面与全部 API
 从装配中摘除); 子仓 apps/my-monitor 仅作代码存档保留, 不再装载。
 子仓的包名都叫 app —— 与本仓自己的 app 并存: 装载时给每个子仓造一个
@@ -50,6 +50,7 @@ def _env_defaults() -> None:
         "MYTESLA_MUSIC_DB": f"sqlite:///{data / 'music.db'}",
         "MYTESLA_BOOKKEEPING_DB": f"sqlite:///{data / 'bookkeeping.db'}",
         "MYTESLA_DB": f"sqlite:///{data / 'mytesla.db'}",
+        "MYTOEIC_DB": f"sqlite:///{data / 'mytoeic.db'}",
         "MAP_CACHE_FILE": str(data / "tracks_cache.json"),
         # 速度直方图缓存 (2026-10-09 起共享配方会预热它, 默认也收进本仓 data/)
         "SPEED_HIST_CACHE_FILE": str(data / "speed_hist_cache.json"),
@@ -71,9 +72,10 @@ def _load_repo(prefix: str, repo_dir: str) -> types.ModuleType:
 
 
 _env_defaults()
-_load_repo("mymusic", "my-music")   # 三个应用互不依赖, 装载顺序无所谓
+_load_repo("mymusic", "my-music")   # 四个应用互不依赖, 装载顺序无所谓
 _load_repo("mymoney", "my-money")
 _load_repo("mytesla", "my-tesla")
+_load_repo("mytoeic", "my-toeic")
 # my-monitor 已下线存档 (2026-10-29): 不装载, 采集引擎随之不再启动
 
 # 子仓内部模块 (装载后才能引用; 相对导入在各自仓内解析)
@@ -96,22 +98,26 @@ tesla_live = importlib.import_module("mytesla.app.tesla.routers.live")
 tesla_settings = importlib.import_module("mytesla.app.tesla.routers.settings")
 tesla_tasks = importlib.import_module("mytesla.app.tesla.routers.tasks")
 tesla_changelog = importlib.import_module("mytesla.app.tesla.routers.changelog")
+toeic_database = importlib.import_module("mytoeic.app.database")
+toeic_store = importlib.import_module("mytoeic.app.toeic.store")
+toeic_webapp = importlib.import_module("mytoeic.app.toeic.webapp")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """启动时建齐各套引擎 + 后台预热, 关闭时全部释放。
 
-    账号库 (本仓) 首启种管理员; 三个应用的库各自建表 (曲库/记账库/
-    Tesla 自有库), TeslaMate 连接可被设置页覆盖 (未设回落 env 定位)。"""
+    账号库 (本仓) 首启种管理员; 各应用的库各自建表 (曲库/记账库/
+    Tesla 自有库/背单词进度库), TeslaMate 连接可被设置页覆盖
+    (未设回落 env 定位)。"""
     # 共享账号库: 单点登录的全站账号
     database.init_users_engine()
     UsersBase.metadata.create_all(database.users_engine())
-    # 两个挂载的应用 (My Music / My Money) 各带一份账号引擎模块 (拆仓后
-    # 同名不同物, 它们的 Depends(get_users_db) 解析到各自那份), 都指到
-    # 同一个 users.db —— 会话/账号还是一套, 不分层
+    # 挂载的应用各带一份账号引擎模块 (拆仓后同名不同物, 它们的
+    # Depends(get_users_db) 解析到各自那份), 都指到同一个 users.db
     music_database.init_users_engine(config.USERS_DB_URL)
     money_database.init_users_engine(config.USERS_DB_URL)
+    toeic_database.init_users_engine(config.USERS_DB_URL)
     if config.AUTH_PASS:
         with database.users_session_factory()() as users:  # pylint: disable=not-callable
             account_store.ensure_admin(users, config.AUTH_USER, config.AUTH_PASS)
@@ -123,6 +129,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     bookkeeping_store.create_all()
     bookkeeping_store.migrate_columns()
     bookkeeping_store.seed_default_categories()
+    # My TOEIC: 学习进度库建表 (词汇表随子仓只读, 不入库)
+    toeic_store.init_engine()
+    toeic_store.create_all()
     # My Music: 曲库索引装配 (扫描全手动, 1.8.83)
     music_service.start_service()
     # My Tesla: 自有库建表 + 补列 (配方单一来源: my-tesla 子仓的 database 包,
@@ -143,6 +152,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     music_database.dispose_users_engine()
     money_database.dispose_users_engine()
     bookkeeping_store.dispose_engine()
+    toeic_store.dispose_engine()
     music_service.stop_service()
 
 
@@ -177,4 +187,7 @@ app.mount("/tesla/static", StaticFiles(directory=tesla_config.STATIC_DIR), name=
 app.include_router(bookkeeping_webapp.bare_root)  # 裸地址 /bookkeeping 直出 (灭 307 一跳, 2026-10-03)
 app.mount("/bookkeeping", bookkeeping_webapp.bk_app)
 app.mount("/music", music_webapp.music_app)
+# My TOEIC: 背单词 (2026-11-30 第四应用; 同款双挂: 裸地址直出灭 307)
+app.include_router(toeic_webapp.bare_root)
+app.mount("/toeic", toeic_webapp.toe_app)
 # My Monitor 已下线存档 (2026-10-29): /monitor 页面与 API 不再挂载

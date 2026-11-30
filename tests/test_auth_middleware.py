@@ -27,7 +27,9 @@ def test_unauthed_pages_redirect_to_login(client):
                         ("/bookkeeping", "/bookkeeping/login"),
                         ("/bookkeeping/changelog", "/bookkeeping/login"),
                         ("/music", "/music/login"),
-                        ("/music/changelog", "/music/login")):
+                        ("/music/changelog", "/music/login"),
+                        ("/toeic", "/toeic/login"),
+                        ("/toeic/changelog", "/toeic/login")):
         r = client.get(path, follow_redirects=False)
         assert r.status_code == 302, path
         expected = login if path == login else login + "?next=" + quote(path, safe="")
@@ -42,7 +44,8 @@ def test_app_login_pages_in_scope(client):
     越出 scope), 内容就是共享层那张登录页 (Tesla 的由本仓 pages.py 出,
     音乐/记账的在子仓里自带一份, 脚本都指共享层 /static/login.js);
     已登录访问直接回该应用主页 (独立 client, 不带上面的未登录态)。"""
-    for path in ("/tesla/login", "/music/login", "/bookkeeping/login"):
+    for path in ("/tesla/login", "/music/login", "/bookkeeping/login",
+                 "/toeic/login"):
         r = client.get(path, follow_redirects=False)
         assert r.status_code == 200, path
         assert 'src="/static/login.js' in r.text, path
@@ -52,7 +55,8 @@ def test_app_login_pages_in_scope(client):
                        ).status_code == 200
     for path, root in (("/tesla/login", "/tesla"),
                        ("/music/login", "/music"),
-                       ("/bookkeeping/login", "/bookkeeping")):
+                       ("/bookkeeping/login", "/bookkeeping"),
+                       ("/toeic/login", "/toeic")):
         r = authed.get(path, follow_redirects=False)
         assert (r.status_code, r.headers["location"]) == (302, root), path
 

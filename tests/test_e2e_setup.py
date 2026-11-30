@@ -20,7 +20,7 @@ import httpx
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-APP_PATHS = ("/tesla", "/music", "/bookkeeping")    # 组合仓: 三个应用全验
+APP_PATHS = ("/tesla", "/music", "/bookkeeping", "/toeic")  # 组合仓: 四个应用全验
 SETUP_USER = "owner"
 SETUP_PASS = "e2e-setup-pass"
 
@@ -46,6 +46,7 @@ def server(tmp_path_factory) -> Iterator[str]:
         "MYTESLA_DB": f"sqlite:///{(tmp / 'mytesla.db').as_posix()}",
         "MYTESLA_BOOKKEEPING_DB": f"sqlite:///{(tmp / 'bookkeeping.db').as_posix()}",
         "MYTESLA_MUSIC_DB": f"sqlite:///{(tmp / 'music.db').as_posix()}",
+        "MYTOEIC_DB": f"sqlite:///{(tmp / 'mytoeic.db').as_posix()}",
         "MYTESLA_MUSIC_DIR": str(tmp / "musicdir"),
         # TeslaMate 指到必拒连的本地口: 不探 docker, 永不碰真实库
         "TMDB_HOST": "127.0.0.1", "TMDB_PORT": "1",

@@ -46,7 +46,8 @@ def test_pages_served_after_login(auth):
                          ("/accounts", "My Home"),             # 账号管理
                          ("/bookkeeping", "My Money"),
                          ("/bookkeeping/changelog", "My Money"),
-                         ("/music/changelog", "My Music")):
+                         ("/music/changelog", "My Music"),
+                         ("/toeic", "My TOEIC")):
         r = auth.get(path)
         assert r.status_code == 200, path
         assert marker in r.text, path
@@ -94,7 +95,7 @@ def test_login_page_redirects_authed_visitor(auth, client):
 
 
 def test_accounts_page_is_home_layer(auth):
-    """账号管理页属共享层: 品牌菜单是 My Home (三应用 + 账号管理,
+    """账号管理页属共享层: 品牌菜单是 My Home (四应用 + 账号管理,
     当前项高亮), 退出收在菜单里, 刷新按钮最右。"""
     html = auth.get("/accounts").text
     assert 'class="nav-menu brand-menu" id="brand-menu"' in html
@@ -102,6 +103,7 @@ def test_accounts_page_is_home_layer(auth):
     assert '<a href="/music">My Music</a>' in html
     assert '<a href="/tesla">My Tesla</a>' in html
     assert '<a href="/bookkeeping">My Money</a>' in html
+    assert '<a href="/toeic">My TOEIC</a>' in html
     assert '<a class="on" href="/accounts">账号管理</a>' in html
     assert 'class="logout-row" id="logout"' in html
 

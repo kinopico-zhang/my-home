@@ -1,9 +1,10 @@
 """pytest 共享 fixtures: SQLite 测试库 (免真实数据库) + 全局状态隔离。
 
-组合仓口径: 共享账号库 (本仓) + 三个子仓的库 (曲库 / 记账库 / TeslaMate
-镜像 + 自有库), 引擎由 isolate 注入 —— TestClient 不触发 lifespan, 不会
-碰真实库。各应用的深度测试在它们自己的仓里 (apps/*/tests), 这里只管
-组合装配那一层的接线与回归。My Monitor 已下线存档 (2026-10-29), 不再装载。
+组合仓口径: 共享账号库 (本仓) + 四个子仓的库 (曲库 / 记账库 / TeslaMate
+镜像 + 自有库 / 背单词进度库), 引擎由 isolate 注入 —— TestClient 不触发
+lifespan, 不会碰真实库。各应用的深度测试在它们自己的仓里 (apps/*/tests),
+这里只管组合装配那一层的接线与回归。My Monitor 已下线存档 (2026-10-29),
+不再装载。
 """
 import hashlib
 import sys
@@ -30,6 +31,9 @@ money_authentication = sys.modules["mymoney.app.authentication"]
 tesla_database = sys.modules["mytesla.app.database"]
 tesla_models = sys.modules["mytesla.app.tesla.models"]
 tesla_tracks_cache = sys.modules["mytesla.app.tesla.tracks_cache"]
+toeic_database = sys.modules["mytoeic.app.database"]
+toeic_store = sys.modules["mytoeic.app.toeic.store"]
+toeic_authentication = sys.modules["mytoeic.app.authentication"]
 
 # 测试口径的账密 (isolate 里种进账号库, auth 夹具按它登录;
 # 生产首启种管理员读 .env 的 AUTH_PASS, 测试不依赖环境)
@@ -54,10 +58,14 @@ def isolate(tmp_path, monkeypatch):
     UsersBase.metadata.create_all(database.users_engine())
     music_database.init_users_engine(f"sqlite:///{tmp_path / 'users.db'}")
     money_database.init_users_engine(f"sqlite:///{tmp_path / 'users.db'}")
+    toeic_database.init_users_engine(f"sqlite:///{tmp_path / 'users.db'}")
     # 记账库 (my-money 子仓): 表 + 旧库补列 + 类别树
     bookkeeping_store.init_engine(f"sqlite:///{tmp_path / 'bookkeeping.db'}")
     bookkeeping_store.create_all()
     bookkeeping_store.seed_default_categories()
+    # 背单词进度库 (my-toeic 子仓): 建表 (词汇表随子仓只读)
+    toeic_store.init_engine(f"sqlite:///{tmp_path / 'mytoeic.db'}")
+    toeic_store.create_all()
     # 曲库 (my-music 子仓): 临时库 + 临时曲库目录 (只装配不扫)
     music_service.start_service(f"sqlite:///{tmp_path / 'music.db'}",
                                 tmp_path / "music-library",
@@ -86,7 +94,8 @@ def isolate(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "SECRET_FILE", secret_file)
     # 测试直接替换内部密钥持有者 (与生产同构, 走真实签名路径) —— 本仓的
     # 和两个挂载应用自带的副本都要换 (子仓路由用它们自己的那份验 cookie)
-    for auth_mod in (authentication, music_authentication, money_authentication):
+    for auth_mod in (authentication, music_authentication, money_authentication,
+                     toeic_authentication):
         monkeypatch.setattr(auth_mod, "_secret",  # pylint: disable=protected-access
                             auth_mod._SecretHolder(  # pylint: disable=protected-access
                                 hashlib.sha256(secret).digest()))
@@ -105,6 +114,7 @@ def isolate(tmp_path, monkeypatch):
     music_database.dispose_users_engine()
     money_database.dispose_users_engine()
     bookkeeping_store.dispose_engine()
+    toeic_store.dispose_engine()
     music_service.stop_service()
 
 
