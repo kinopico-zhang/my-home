@@ -119,6 +119,8 @@ async def auth_middleware(
         # 应用自己的登录页: 已登录直接回该应用
         resp = RedirectResponse(_APP_LOGIN_ROOTS[path], status_code=302)
     elif (path in _PUBLIC_PATHS or path.startswith(_STATIC_PREFIXES)
+          # 截图记账表单通行证跳板 (my-money 1.18.6): 带签名票据自验自发会话
+          or path.startswith("/bookkeeping/form/")
           or path.startswith(_PUBLIC_PREFIXES)):
         resp = await call_next(request)
     elif is_api and not token_ok:
