@@ -21,7 +21,9 @@ _PUBLIC_PATHS = frozenset((
     "/api/register", "/api/invite-status",
     # 首启引导: 真开口的判据 (无管理员) 在页面/接口内部自验, 中间件不碰库
     "/setup", "/api/setup-status", "/api/setup-admin",
-    "/bookkeeping/api/logout", "/music/api/logout", "/toeic/api/logout"))
+    "/bookkeeping/api/logout", "/music/api/logout", "/toeic/api/logout",
+    # 截图收图 (my-money 1.17.0): 快捷指令没有会话 cookie —— 令牌鉴权在端点
+    "/bookkeeping/api/receipt"))
 _STATIC_PREFIXES = ("/static/", "/tesla/static/", "/bookkeeping/static/",
                     "/music/static/", "/toeic/static/")
 # 分享链接面 (My Music): uuid 即凭证, 页面/数据/流/封面全免登录,
