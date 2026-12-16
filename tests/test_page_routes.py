@@ -68,8 +68,11 @@ def test_cache_control_headers(auth):
     # 未登录的 401 API 响应同样禁缓存
     anon = TestClient(m.app)
     assert anon.get("/tesla/map/api/config").headers["cache-control"] == "no-store"
-    for path in ("/tesla", "/accounts", "/bookkeeping"):
+    for path in ("/tesla", "/accounts"):
         assert auth.get(path).headers["cache-control"] == "no-cache", path
+    # /bookkeeping 页 no-store (my-money 1.18.11: iOS PWA 首启对 no-cache+
+    # ETag 的 HTML 不发协商, 旧代码滞留 —— 整页禁缓存的子仓口径)
+    assert auth.get("/bookkeeping").headers["cache-control"] == "no-store"
     assert auth.get("/bookkeeping/static/bookkeeping-state.js").headers["cache-control"] \
         == "no-cache"
     assert auth.get("/static/login.js").headers["cache-control"] == "no-cache"
