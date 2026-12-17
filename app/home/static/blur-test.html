@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- iOS 27 顶栏模糊从零实验页。
+     v1 black-translucent 全出血 + 四味配方 → 模糊仍在。
+     v2 翻 meta=black → 像素取证: 不透明黑条 0-38 + 深色渐隐 38-76 压内容
+        (红 90,29,36 → 25,16,20)。后来 MacRumors 帖证实: beta 2 起 meta
+        被系统无视 — v1/v2 的 meta 差异本来就没人读。
+     v3 = 顶部 0-80 近黑空置 → 实测刻度全锐 = 唯一验过干净的形态, 但 80px
+        白让 (用户判定: 浪费)。
+     v4 = manifest display:fullscreen 让状态栏不显示 → 用户报「还是模糊」
+        (fullscreen 是否吃下待确认: 顶上有无时间/电量)。
+     v5 = 验 MacRumors 帖 gwang73 的钥匙: 「一开始滚动就自愈, 重开才回」。
+        内容故意放回磨砂带 (琥珀线 y=0 + 刻度全程 + 标题 40px) 当金丝雀,
+        打开 ~1s 自动抖 8px, 也可手动再抖。程序化抖动能顶人手滚 = 三应用
+        收回顶部 80px 的真钥匙 (不用空置不用认, 等苹果修是另一码事)。 -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0e0e12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Blur Test">
+<link rel="manifest" href="/static/blur-test-manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<title>Blur Test</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { background: #0e0e12; }
+  body { background: #0e0e12; color: #f2f2f7;
+         font: 15px/1.7 -apple-system, "PingFang SC", sans-serif;
+         -webkit-font-smoothing: antialiased; }
+
+  /* 金丝雀布局: 内容故意坐进旧磨砂带 (0-72) — 糊不糊一眼见分晓 */
+  .top-mark { position: fixed; top: 0; left: 0; right: 0; height: 4px;
+              background: #e6c35c; z-index: 50; pointer-events: none; }
+  .content { padding: 40px 16px 0; }
+  .content h1 { font-size: 22px; font-weight: 700; letter-spacing: .3px; }
+  .content > p { margin-top: 4px; font-size: 13px; color: #9898a6; }
+  .ver { display: inline-block; vertical-align: 3px; margin-left: 8px;
+         padding: 1px 7px; border-radius: 99px; font-size: 11px;
+         font-weight: 600; color: #0e0e12; background: #e6c35c; }
+
+  #ruler { position: fixed; top: 0; right: 0; width: 34px; height: 128px;
+           z-index: 40; pointer-events: none;
+           border-left: 1px solid #4a4a56;
+           background: repeating-linear-gradient(to bottom,
+             #4a4a56 0 1px, transparent 1px 8px); }
+  #ruler i { position: absolute; right: 3px; transform: translateY(-50%);
+             font-style: normal; font-size: 9px; line-height: 1;
+             color: #8a8a96; font-variant-numeric: tabular-nums; }
+  #ruler i:nth-child(1) { top: 16px; }
+  #ruler i:nth-child(2) { top: 32px; }
+  #ruler i:nth-child(3) { top: 48px; }
+  #ruler i:nth-child(4) { top: 64px; }
+  #ruler i:nth-child(5) { top: 80px; }
+  #ruler i:nth-child(6) { top: 96px; }
+  #ruler i:nth-child(7) { top: 112px; }
+
+  main { padding: 0 16px 96px; }
+  section { margin-top: 20px; }
+  h2 { font-size: 15px; color: #c9c9d4; margin-bottom: 8px; }
+  .card { background: #17171d; border: 1px solid #2a2a33;
+          border-radius: 14px; padding: 14px; }
+  .card p { margin: 8px 0; }
+  .card ol { padding-left: 20px; }
+  .card li { margin: 6px 0; }
+  .nudge-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  #nudge { appearance: none; border: 0; border-radius: 10px;
+           padding: 10px 16px; font: 600 14px -apple-system, "PingFang SC";
+           color: #0e0e12; background: #e6c35c; }
+  #nudge:active { opacity: .7; }
+  #nudge-log { font-size: 12px; color: #7d7d8a;
+               font-variant-numeric: tabular-nums; }
+  .stripes { height: 128px; border-radius: 14px;
+             background: repeating-linear-gradient(to bottom,
+               #0e0e12 0 1px, #48485a 1px 2px); }
+  .muted { color: #7d7d8a; font-size: 13px; }
+  .filler { color: #8a8a96; }
+  .filler p { margin: 10px 0; }
+</style>
+</head>
+<body>
+<div class="top-mark" aria-hidden="true"></div>
+<div id="ruler" aria-hidden="true"><i>16</i><i>32</i><i>48</i><i>64</i><i>80</i><i>96</i><i>112</i></div>
+<div class="content">
+  <h1>顶部模糊测试<span class="ver">v5</span></h1>
+  <p>标题故意坐在旧磨砂带里 (40px) — 它糊, 带就在; 它锐, 带没了。</p>
+</div>
+<main>
+  <section class="card">
+    <h2>怎么判 (抖动能自愈吗?)</h2>
+    <ol>
+      <li><b>刚打开</b>: 顶上糊不糊? (琥珀线 / 刻度 16 起 / 这个标题)</li>
+      <li>打开约 1 秒, 页面<b>自己向下抖了 8px 又回来</b>: 顶上有没有变化?</li>
+      <li>按下面的钮<b>再抖一次</b>, 或手动滚一屏再回来: 顶上清了吗?</li>
+      <li>顺带看一眼: 顶上<b>还有时间/电量条吗</b>? (v4 的全屏到底吃没吃下)</li>
+    </ol>
+    <div class="nudge-row">
+      <button id="nudge" type="button">再抖一次 (8px)</button>
+      <span id="nudge-log">已抖 0 次</span>
+    </div>
+  </section>
+  <section class="card">
+    <h2>战报</h2>
+    <p>MacRumors 帖 (六楼) 定性: iOS 27 <b>正式版回归 bug</b> — RC 没有,
+      正式版才有; beta 2 起 status bar meta 被无视 (v1/v2 折腾 meta 原来
+      没人读); 只打主屏 web app, Safari 干净, 只竖屏, 连安全区内内容都糊。
+      帖内唯一现成方子 = 头部压到带下 (= v3), 其余等苹果修。</p>
+    <p>但 gwang73 报了颗金子: 「一滚动就自愈, 退出重开才回来; 不滚的 app
+      一直糊」。v5 验的就是: <b>程序化小抖动</b>能不能顶替人手滚 — 能,
+      三个应用就能收回顶部 80px, 不空置不认带。</p>
+  </section>
+  <section>
+    <h2>密纹区 (1px 横纹)</h2>
+    <div class="stripes"></div>
+    <p class="muted">横纹枚枚分明 = 内容区零糊。</p>
+  </section>
+  <section class="filler">
+    <h2>垫屏 · 一</h2>
+    <p>这一段负责把页面撑长 — 抖动要有可滚的余量。琥珀线和刻度全程钉住。</p>
+    <p>标准正文一行。标准正文一行。标准正文一行。标准正文一行。标准正文一行。
+       标准正文一行。标准正文一行。标准正文一行。</p>
+  </section>
+  <section class="filler">
+    <h2>垫屏 · 二</h2>
+    <p>划掉重开就是最新版, 图标不用动。顶边下拉能看时间电量。</p>
+    <p>标准正文一行。标准正文一行。标准正文一行。标准正文一行。标准正文一行。
+       标准正文一行。标准正文一行。标准正文一行。</p>
+  </section>
+</main>
+<script>
+  // 抖动: 下 8px 停 120ms 回原位。MacRumors 帖里人手一滚就自愈 —
+  // 这里验程序化滚动能不能触发同一次重绘。log 计次方便对照「抖了几下」。
+  var nudgeCount = 0;
+  function nudge() {
+    var y = window.scrollY;
+    window.scrollTo(0, y + 8);
+    setTimeout(function () { window.scrollTo(0, y); }, 120);
+    nudgeCount += 1;
+    document.getElementById("nudge-log").textContent =
+      "已抖 " + nudgeCount + " 次 · " + new Date().toTimeString().slice(0, 8);
+  }
+  document.getElementById("nudge").addEventListener("click", nudge);
+  // 打开 1s 自动抖一次: 等首帧+系统层落定之后再动, 别赶在首绘里白抖
+  setTimeout(nudge, 1000);
+</script>
+</body>
+</html>
