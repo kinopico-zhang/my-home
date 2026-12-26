@@ -269,12 +269,12 @@ def test_setup_dock_bar(  # pylint: disable=redefined-outer-name
     assert ".dock .btn { flex: 1; width: auto; margin-top: 0; }" in css
     assert "calc(92px + env(safe-area-inset-bottom))" in css   # 正文让位
     assert ".btn-row" not in css and ".done-icon" not in css   # 旧规则整条退役
-    js = client.get("/static/setup.js?v=12").text
+    js = client.get("/static/setup.js?v=13").text
     assert 'document.getElementById("dock")' in js
     assert 'b.dataset.pages.split(" ").includes(String(index))' in js
     assert 'const next1 = document.getElementById("next1");' in js
     assert 'forms[0].querySelector' not in js
-    gates = client.get("/static/setup-gates.js?v=6").text
+    gates = client.get("/static/setup-gates.js?v=7").text
     assert 'const next2 = document.getElementById("next2");' in gates
     assert 'const next3 = document.getElementById("next3");' in gates
     assert "querySelector" not in gates
@@ -287,7 +287,7 @@ def test_setup_wizard_scripts(  # pylint: disable=redefined-outer-name
     试钮状态机: 填全才亮, 测进行中灰着转圈, 飞行中改输入结果作废) —— 桩
     住真连端点的行为验证另有 playwright 探针 (存好即测过: 成功分支也解
     锁, 回页不逼重测)。"""
-    js = client.get("/static/setup.js?v=12").text
+    js = client.get("/static/setup.js?v=13").text
     assert '"/api/setup-admin"' in js
     assert "web_key_masked" in js                # 占位提示给现值掩码
     assert "tmPassSet" in js                     # 密码快拦状态 (没存过不许空着测)
@@ -314,7 +314,7 @@ def test_setup_wizard_scripts(  # pylint: disable=redefined-outer-name
     assert 'fill("tm-host", t.host)' not in js
     assert "key_masked ? `现值" in js
     assert 'row(map, "Web Key"' in js            # 汇总行短名 (label 不折行)
-    gates = client.get("/static/setup-gates.js?v=6").text
+    gates = client.get("/static/setup-gates.js?v=7").text
     assert '"/tesla/api/settings/test"' in gates     # 数据源候选实测端点
     assert '"/tesla/api/settings"' in gates          # 主按钮 = 保存 + 前进
     assert 'amap_web_key: v("amap-web")' in gates    # Web 服务 Key 随同提交

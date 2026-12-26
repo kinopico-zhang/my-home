@@ -28,13 +28,22 @@ fi
 
 # 有证书: HTTPS (主入口) + HTTP (局域网明文) 双开。会话 cookie 是无状态
 # HMAC 签名, 两个进程通用 (登录一次两边都认); systemd 停服务时整个组一起收。
+# HTTP_PORT=0 不起明文侧 (单 TLS 进程, 2026-11-17 NAS 部署引入): 8GB 内存的
+#   QTS 上每个完整实例 ~500MB 起且随播放长, 三实例把内存顶爆 → 内核把
+#   Python 堆换出到 swap, 换回时 D 状态页故障抱着 GIL 卡死整个事件循环
+#   (探针抓到 kernel stack: swapin_readahead)。明文侧是三口里最可让的,
+#   LAN 直连走 TLS 即可; NAS .env 钉 HTTP_PORT=0, WSL 侧不设 (双开照旧)。
 HTTP_PORT="${HTTP_PORT:-8501}"
 $PY -m uvicorn app.main:app --host "$HOST" --port "$PORT" \
   --timeout-keep-alive 75 \
   --ssl-keyfile data/certs/privkey.pem --ssl-certfile data/certs/fullchain.pem &
 TLS_PID=$!
-$PY -m uvicorn app.main:app --host "$HOST" --port "$HTTP_PORT" \
-  --timeout-keep-alive 75 &
-PLAIN_PID=$!
+if [ "$HTTP_PORT" != "0" ]; then
+  $PY -m uvicorn app.main:app --host "$HOST" --port "$HTTP_PORT" \
+    --timeout-keep-alive 75 &
+  PLAIN_PID=$!
+else
+  PLAIN_PID=""
+fi
 trap 'kill $TLS_PID $PLAIN_PID 2>/dev/null' TERM INT
 wait $TLS_PID $PLAIN_PID

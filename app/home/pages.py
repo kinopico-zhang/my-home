@@ -75,6 +75,19 @@ def accounts_page() -> FileResponse:
     return _page("accounts.html")
 
 
+@router.get("/test", response_class=HTMLResponse)
+def blur_test_page() -> FileResponse:
+    """iOS 27 顶栏模糊从零实验页 (2026-10-19): 零逻辑纯静态, 唯一目标 =
+    独立模式顶部无高斯模糊。v1 = 与三应用同款 black-translucent 全出血 +
+    四味配方叠满 → 模糊仍在; v2 起单变量翻 meta (status-bar-style=black,
+    系统画不透明栏, 页面不再伸进顶栏) — 换 meta 须删图标重加, 其余迭代
+    只动页内 CSS/DOM (no-cache 现读盘)。v3 实测隐形成立但 80px 白让;
+    v4 = 自带 manifest (blur-test-manifest.json) display:fullscreen 让
+    状态栏整个不显示 — manifest 同样烙在加图标时, 须重装。不在保护面:
+    免登录直访。"""
+    return _page("blur-test.html")
+
+
 @router.api_route("/{name}.txt", methods=["GET", "HEAD"])
 def platform_verify_file(name: str) -> FileResponse:
     """根路径的平台验证 TXT (微信域名验证等): 文件在 verify/ 目录里才吐,
