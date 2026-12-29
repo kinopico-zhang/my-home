@@ -93,9 +93,13 @@ def test_four_apps_mounted_and_gated(client, auth):
 
 def test_app_engines_wired(auth):
     """子应用的接口真的打到 conftest 注入的临时库 —— 引擎接线到位,
-    不只是页面挂上了 (库由 isolate 换成 SQLite, 免真实数据)。"""
+    不只是页面挂上了 (库由 isolate 换成 SQLite, 免真实数据)。
+    2026-12-29 教训补钉: 子仓新路由要在本仓 app/main.py 装配线一起挂
+    (子仓自己的 main.py 只有独立部署才走) —— 3.16.0 年度回顾首发
+    404 即漏了这条线, 这里把新路由也钉进引擎对账, 漏挂直接红。"""
     assert auth.get("/music/api/albums").status_code == 200
     assert auth.get("/tesla/map/api/summary").status_code == 200
+    assert auth.get("/tesla/yearreview/api/review").status_code == 200
     assert auth.get("/bookkeeping/changelog/api/entries").status_code == 200
     assert auth.get("/toeic/api/summary").status_code == 200
 
