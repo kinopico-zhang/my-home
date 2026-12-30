@@ -7,19 +7,29 @@
 # 进程崩了最多断一分钟。
 # data/watchdog.pause 存在时让路: 发版 sync.sh 正在整批换文件, 半棵树的
 # 中间态不给看门狗起服务的机会 (dev-intermediate-state 缓存陷阱同款)。
+# 2026-12-30: pause 加 15 分钟过期 —— sync.sh 正常几秒内清掉; 清理失败/
+# 部署中断留下的陈旧 pause 会把看门狗永久哑火 (当日实锤: 服务崩后无人
+# 拉起, 用户两次看到连接拒绝)。过期即作废, 看门狗接管。
 BASE=$(cd "$(dirname "$0")/../.." && pwd) || exit 1   # 仓库根
 LOG="$BASE/data/watchdog.log"
 
-[ -f "$BASE/data/watchdog.pause" ] && exit 0
+if [ -f "$BASE/data/watchdog.pause" ]; then
+  # QTS busybox 没有 stat -c (旧判据的兜底 echo 0 会把新鲜 pause 当陈旧,
+  # 看门狗在发版中途就接管 —— 2026-12-30 实锤), 换 find -mmin:
+  [ -z "$(find "$BASE/data/watchdog.pause" -mmin +15 2>/dev/null)" ] && exit 0
+  echo "$(date '+%F %T') 陈旧 pause (>15min) 作废, 看门狗恢复" >> "$LOG"
+  rm -f "$BASE/data/watchdog.pause"
+fi
 
-# 两连击才判死 (间隔 5s): 迁移首日实测 8500 有 ~44 分钟一发的 ≥8s 短停摆
-# (探针在 data/probe.log 追根因), 单次抖动不值得整组重启打断在放的流。
+# 两连击才判死: 迁移首日实测 8500 有 ~44 分钟一发的 ≥8s 短停摆, 单次抖动
+# 不值得整组重启打断在放的流。第二击间隔 30s (2026-12-30: 机器降速时
+# uvicorn 启动要 30-60s, 旧 5s 窗口会在启动途中杀自己 = 重启死循环实锤)。
 _alive() {   # $1 = scheme $2 = port
   /sbin/curl -sk --max-time 8 -o /dev/null "$1://127.0.0.1:$2/"
 }
 _down() {
   if _alive "$1" "$2"; then return 1; fi
-  sleep 5
+  sleep 30
   _alive "$1" "$2" && return 1 || return 0
 }
 
