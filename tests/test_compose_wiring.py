@@ -112,13 +112,13 @@ def test_monitor_app_retired(client):
 
 
 def test_submodules_registered():
-    """五个 submodule 都登记在 .gitmodules (my-monitor 已下线, 子模块留档)。"""
+    """四个 submodule 都登记在 .gitmodules。my-monitor 已下线 (2026-10-29)
+    且 GitHub 远程仓已不存在 —— 2026-12-31 实锤递归 checkout 404 连挂
+    CI 三轮, submodule 退役: 代码留本地盘 (.gitignore 收编不跟踪)。"""
     gitmodules = (m.ROOT / ".gitmodules").read_text(encoding="utf-8")
     for name, url in (("my-music", "git@github.com:kinopico-zhang/my-music.git"),
                       ("my-money", "git@github.com:kinopico-zhang/my-money.git"),
                       ("my-tesla", "git@github.com:kinopico-zhang/my-tesla.git"),
-                      ("my-monitor",
-                       "git@github.com:kinopico-zhang/my-monitor.git"),
                       ("my-toeic", "git@github.com:kinopico-zhang/my-toeic.git")):
         assert f"apps/{name}" in gitmodules, name
         assert url in gitmodules, name

@@ -23,3 +23,6 @@ claude-code/
 
 # Claude Code 会话本地配置 (权限缓存, 不进仓库)
 .claude/
+
+# my-monitor 下线存档: GitHub 远程仓已不存在 (checkout 404), 代码留本地盘不跟踪
+apps/my-monitor/
